@@ -36,16 +36,18 @@ void ultrasonic_sensor_mesure_all(){
 }
 
 
-void ultrasonic_sensor_next_mesure(){
+void ultrasonic_multi_sensor(uint8_t sensors){
 
 	// Ne fait rien si une mesure est déjà en cours
-	if (mesure_step != ULTRASONIC_MESURE_ENDED){
+	if (mesure_step != ULTRASONIC_MESURE_ENDED || (sensors & ULTRASONIC_ALL) == 0){
 		return;
 	}
 
 	// On trouve le capteur suivant pour lequel il
 	// faut faire la mesure
-	current_mesure = (current_mesure + 1) % 4;
+	do {
+		current_mesure = (current_mesure + 1) % 4;
+	} while ((sensors & (1 << current_mesure)) == 0);
 
 	// Lancement de la mesure pour l'ultrason correspondant
 	switch (current_mesure){
