@@ -31,3 +31,9 @@ desktop.ini
 # Notes perso
 TODO.md
 NOTES.md
+
+# Graphify et Claude Code (local uniquement)
+graphify-out/
+.graphifyignore
+CLAUDE.md
+CLAUDE.local.md
