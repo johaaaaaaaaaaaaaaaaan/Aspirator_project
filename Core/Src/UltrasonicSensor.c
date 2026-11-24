@@ -64,17 +64,16 @@ void ultrasonic_multi_sensor(uint8_t sensors){
 		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_bottom, ultrasonic_sensors.pin_trigger_bottom, GPIO_PIN_RESET);
 		break;
 	case ULTRASONIC_INDEX_LEFT:
-		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_bottom, ultrasonic_sensors.pin_trigger_bottom, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_left, ultrasonic_sensors.pin_trigger_left, GPIO_PIN_SET);
 		mesure_step = ULTRASONIC_MESURE_WAITING;
 		HAL_Delay(10);
-		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_bottom, ultrasonic_sensors.pin_trigger_bottom, GPIO_PIN_RESET);
-		break;
+		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_left, ultrasonic_sensors.pin_trigger_left, GPIO_PIN_RESET);
 		break;
 	case ULTRASONIC_INDEX_RIGHT:
-		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_bottom, ultrasonic_sensors.pin_trigger_bottom, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_right, ultrasonic_sensors.pin_trigger_right, GPIO_PIN_SET);
 		mesure_step = ULTRASONIC_MESURE_WAITING;
 		HAL_Delay(10);
-		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_bottom, ultrasonic_sensors.pin_trigger_bottom, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(ultrasonic_sensors.port_trigger_right, ultrasonic_sensors.pin_trigger_right, GPIO_PIN_RESET);
 		break;
 	default:
 		break;
@@ -121,9 +120,39 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 			mesure_step = ULTRASONIC_MESURE_ENDED;
 		}
 
+	}else if(GPIO_Pin == ultrasonic_sensors.pin_echo_left && current_mesure == ULTRASONIC_INDEX_LEFT) {
+		// Front montant
+		if (HAL_GPIO_ReadPin(ultrasonic_sensors.port_echo_left, ultrasonic_sensors.pin_echo_left) == GPIO_PIN_SET
+				&& mesure_step == ULTRASONIC_MESURE_WAITING){
+			__HAL_TIM_SET_COUNTER(ultrasonic_sensors.timer, 0);
+			HAL_TIM_Base_Start_IT(ultrasonic_sensors.timer);
+			mesure_step = ULTRASONIC_MESURE_RECEIVING;
+		// Front descendant
+		}else if (HAL_GPIO_ReadPin(ultrasonic_sensors.port_echo_left, ultrasonic_sensors.pin_echo_left) == GPIO_PIN_RESET
+				&& mesure_step == ULTRASONIC_MESURE_RECEIVING){
+			//HAL_TIM_Base_Stop(ultrasonic_sensors.timer);
+			ultrasonic_sensors.distance_left = __HAL_TIM_GET_COUNTER(ultrasonic_sensors.timer) * DISTANCE_COEFFICIENT;
+			mesure_step = ULTRASONIC_MESURE_ENDED;
+		}
+
+	}else if(GPIO_Pin == ultrasonic_sensors.pin_echo_right && current_mesure == ULTRASONIC_INDEX_RIGHT) {
+		// Front montant
+		if (HAL_GPIO_ReadPin(ultrasonic_sensors.port_echo_right, ultrasonic_sensors.pin_echo_right) == GPIO_PIN_SET
+				&& mesure_step == ULTRASONIC_MESURE_WAITING){
+			__HAL_TIM_SET_COUNTER(ultrasonic_sensors.timer, 0);
+			HAL_TIM_Base_Start_IT(ultrasonic_sensors.timer);
+			mesure_step = ULTRASONIC_MESURE_RECEIVING;
+		// Front descendant
+		}else if (HAL_GPIO_ReadPin(ultrasonic_sensors.port_echo_right, ultrasonic_sensors.pin_echo_right) == GPIO_PIN_RESET
+				&& mesure_step == ULTRASONIC_MESURE_RECEIVING){
+			//HAL_TIM_Base_Stop(ultrasonic_sensors.timer);
+			ultrasonic_sensors.distance_right = __HAL_TIM_GET_COUNTER(ultrasonic_sensors.timer) * DISTANCE_COEFFICIENT;
+			mesure_step = ULTRASONIC_MESURE_ENDED;
+		}
+
 	}
 
-	// TODO manquent les deux ultrasons gauche/droite
+	
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
@@ -134,5 +163,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
 	// -> Mesure de distance très éloignée
 	// On annule la mesure pour ne pas bloquer les autres capteurs
 
+	if (htim == ultrasonic_sensors.timer){
 	mesure_step = ULTRASONIC_MESURE_ENDED;
+}
+
 }
