@@ -8,14 +8,14 @@ UltrasonicSensorsHandler ultrasonic_sensors;
 #define ULTRASONIC_INDEX_LEFT 2
 #define ULTRASONIC_INDEX_RIGHT 3
 // Dernière mesure effectuée ou en cours
-short current_mesure = ULTRASONIC_INDEX_RIGHT;
+static volatile uint8_t current_mesure = ULTRASONIC_INDEX_RIGHT;
 
 // États possibles des mesures
 #define ULTRASONIC_MESURE_WAITING 0
 #define ULTRASONIC_MESURE_RECEIVING 1
 #define ULTRASONIC_MESURE_ENDED 2
 // État de la mesure en cours
-short mesure_step = ULTRASONIC_MESURE_ENDED;
+static volatile uint8_t mesure_step = ULTRASONIC_MESURE_ENDED;
 
 void ultrasonic_sensor_init(){
 	// __next_mesure();
