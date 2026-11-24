@@ -126,8 +126,8 @@ int main(void)
   servomotors.timer_br = &htim1;
   servomotors.channel_fr = TIM_CHANNEL_1;
   servomotors.timer_fr = &htim1;
-  // servomotors.channel_fl = TIM_CHANNEL_3; // TODO
-  // servomotors.timer_fl = &htim1;
+  servomotors.channel_fl = TIM_CHANNEL_3;
+  servomotors.timer_fl = &htim2;
   servomotor_init();
 
 
@@ -156,10 +156,20 @@ int main(void)
 
   ultrasonic_sensors.timer = &htim4;
 
-  ultrasonic_sensors.port_echo_back = ECHO_3_GPIO_Port;
-  ultrasonic_sensors.pin_echo_back = ECHO_3_Pin;
-  ultrasonic_sensors.port_trigger_back = TRIGGER_3_GPIO_Port;
-  ultrasonic_sensors.pin_trigger_back = TRIGGER_3_Pin;
+  ultrasonic_sensors.port_echo_left = ECHO_1_GPIO_Port;
+  ultrasonic_sensors.pin_echo_left = ECHO_1_Pin;
+  ultrasonic_sensors.port_trigger_left = TRIGGER_1_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_left = TRIGGER_1_Pin;
+
+  ultrasonic_sensors.port_echo_right = ECHO_2_GPIO_Port;
+  ultrasonic_sensors.pin_echo_right = ECHO_2_Pin;
+  ultrasonic_sensors.port_trigger_right = TRIGGER_2_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_right = TRIGGER_2_Pin;
+
+  ultrasonic_sensors.port_echo_front = ECHO_3_GPIO_Port;
+  ultrasonic_sensors.pin_echo_front = ECHO_3_Pin;
+  ultrasonic_sensors.port_trigger_front = TRIGGER_3_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_front = TRIGGER_3_Pin;
 
   ultrasonic_sensors.port_echo_bottom = ECHO_4_GPIO_Port;
   ultrasonic_sensors.pin_echo_bottom = ECHO_4_Pin;
@@ -264,11 +274,10 @@ int main(void)
 	  // On remplace par :
 
 	  // Fait une mesure (1 ultrason chacun son tour)
-	  ultrasonic_sensor_next_mesure();
 	  HAL_Delay(10);
 
 	  // actualisation d (à modifier plus tard pour un truc plus propre)
-	  d_back = ultrasonic_sensors.distance_back;
+	  d_back = ultrasonic_sensors.distance_front;
     d_left = ultrasonic_sensors.distance_left;
 
 
@@ -456,6 +465,10 @@ static void MX_TIM2_Init(void)
   {
     Error_Handler();
   }
+  if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
   /* USER CODE BEGIN TIM2_Init 2 */
 
   /* USER CODE END TIM2_Init 2 */
@@ -587,7 +600,7 @@ static void MX_GPIO_Init(void)
                           |TRIGGER_4_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, TRIGGER_3_Pin|LED_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, TRIGGER_3_Pin|TRIGGER_2_Pin|TRIGGER_1_Pin|LED_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : ENABLE2_SCISSORS_Pin */
   GPIO_InitStruct.Pin = ENABLE2_SCISSORS_Pin;
@@ -622,12 +635,18 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(TRIGGER_4_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : TRIGGER_3_Pin */
-  GPIO_InitStruct.Pin = TRIGGER_3_Pin;
+  /*Configure GPIO pins : TRIGGER_3_Pin TRIGGER_2_Pin TRIGGER_1_Pin */
+  GPIO_InitStruct.Pin = TRIGGER_3_Pin|TRIGGER_2_Pin|TRIGGER_1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(TRIGGER_3_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : ECHO_2_Pin ECHO_1_Pin */
+  GPIO_InitStruct.Pin = ECHO_2_Pin|ECHO_1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : LED_Pin */
   GPIO_InitStruct.Pin = LED_Pin;
@@ -637,6 +656,12 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(LED_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI4_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 

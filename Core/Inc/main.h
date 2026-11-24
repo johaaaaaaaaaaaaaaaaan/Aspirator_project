@@ -63,6 +63,16 @@ void Error_Handler(void);
 #define ECHO_3_EXTI_IRQn EXTI15_10_IRQn
 #define TRIGGER_3_Pin GPIO_PIN_3
 #define TRIGGER_3_GPIO_Port GPIOB
+#define ECHO_2_Pin GPIO_PIN_4
+#define ECHO_2_GPIO_Port GPIOB
+#define ECHO_2_EXTI_IRQn EXTI4_IRQn
+#define TRIGGER_2_Pin GPIO_PIN_5
+#define TRIGGER_2_GPIO_Port GPIOB
+#define ECHO_1_Pin GPIO_PIN_6
+#define ECHO_1_GPIO_Port GPIOB
+#define ECHO_1_EXTI_IRQn EXTI9_5_IRQn
+#define TRIGGER_1_Pin GPIO_PIN_7
+#define TRIGGER_1_GPIO_Port GPIOB
 #define LED_Pin GPIO_PIN_9
 #define LED_GPIO_Port GPIOB
 
