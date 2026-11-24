@@ -155,10 +155,20 @@ int main(void)
 
   ultrasonic_sensors.timer = &htim4;
 
-  ultrasonic_sensors.port_echo_back = ECHO_3_GPIO_Port;
-  ultrasonic_sensors.pin_echo_back = ECHO_3_Pin;
-  ultrasonic_sensors.port_trigger_back = TRIGGER_3_GPIO_Port;
-  ultrasonic_sensors.pin_trigger_back = TRIGGER_3_Pin;
+  ultrasonic_sensors.port_echo_left = ECHO_1_GPIO_Port;
+  ultrasonic_sensors.pin_echo_left = ECHO_1_Pin;
+  ultrasonic_sensors.port_trigger_left = TRIGGER_1_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_left = TRIGGER_1_Pin;
+
+  ultrasonic_sensors.port_echo_right = ECHO_2_GPIO_Port;
+  ultrasonic_sensors.pin_echo_right = ECHO_2_Pin;
+  ultrasonic_sensors.port_trigger_right = TRIGGER_2_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_right = TRIGGER_2_Pin;
+
+  ultrasonic_sensors.port_echo_front = ECHO_3_GPIO_Port;
+  ultrasonic_sensors.pin_echo_front = ECHO_3_Pin;
+  ultrasonic_sensors.port_trigger_front = TRIGGER_3_GPIO_Port;
+  ultrasonic_sensors.pin_trigger_front = TRIGGER_3_Pin;
 
   ultrasonic_sensors.port_echo_bottom = ECHO_4_GPIO_Port;
   ultrasonic_sensors.pin_echo_bottom = ECHO_4_Pin;
@@ -254,11 +264,10 @@ int main(void)
 	  // On remplace par :
 
 	  // Fait une mesure (1 ultrason chacun son tour)
-	  ultrasonic_sensor_next_mesure();
 	  HAL_Delay(10);
 
 	  // actualisation d (à modifier plus tard pour un truc plus propre)
-	  d = ultrasonic_sensors.distance_back;
+	  d = ultrasonic_sensors.distance_front;
 
 
 	  // TODO Temp Test led et distance pour debug
