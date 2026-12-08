@@ -249,6 +249,9 @@ int main(void)
   MODE_FLAT
 } mode = MODE_INIT;
 
+  // Première mesure du capteur gauche avant de commencer l'alignement
+  select_sensors(ULTRASONIC_LEFT);
+
 
   /* USER CODE END 2 */
 

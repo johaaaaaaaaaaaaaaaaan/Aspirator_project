@@ -9,12 +9,44 @@ RobotState State = {CRABBING, CLIMB, INIT};
 
 // ========== Variable capteurs de distance ==========
 
-extern float d_front = 0;
-extern float d_bot = 0;
-extern float d_left = 0;
-extern float d_right = 0;
+float d_front = 0;
+float d_bot = 0;
+float d_left = 0;
+float d_right = 0;
 
-uint8_t us_sensor_select = ULTRASONIC_LEFT; // selection de left car on commence par l'initialisation
+// Capteurs mesurés en continu, modifiés uniquement par select_sensors()
+static uint8_t selected_sensors = ULTRASONIC_LEFT;
+
+void select_sensors(uint8_t sensors)
+{
+    selected_sensors = sensors;
+
+    // Une mesure par capteur sélectionné, + 1 si une mesure de l'ancienne sélection est encore en cours
+    int nb_mesures = 1;
+    for (int i = 0; i < 4; i++)
+    {
+        if (sensors & (1 << i))
+        {
+            nb_mesures++;
+        }
+    }
+
+    for (int i = 0; i < nb_mesures; i++)
+    {
+        ultrasonic_multi_sensor(sensors);
+        HAL_Delay(80); // une mesure dure au plus ~65 ms (débordement du timer)
+    }
+}
+
+// Lance la mesure suivante et met à jour les distances
+static void update_distances(void)
+{
+    ultrasonic_multi_sensor(selected_sensors);
+    d_front = ultrasonic_sensors.distance_front;
+    d_bot = ultrasonic_sensors.distance_bottom;
+    d_left = ultrasonic_sensors.distance_left;
+    d_right = ultrasonic_sensors.distance_right;
+}
 
 
 // ========== Variables internes à l'alignement ==========
@@ -50,9 +82,7 @@ int number_of_advance = 0; // compteur pour savoir combien d'avance on été fai
 bool init()
 {   
     
-    ultrasonic_multi_sensor(us_sensor_select);
-    d_left = ultrasonic_sensors.distance_left;
-    d_front = ultrasonic_sensors.distance_front;
+    update_distances();
     switch (State.init)
     {
     case CRABBING: // 0 Approche du mur par la gauche
@@ -60,7 +90,7 @@ bool init()
         {
             robot_stop();
             State.init = ALIGN;
-            us_sensor_select =  ULTRASONIC_FRONT | ULTRASONIC_LEFT; // Devant et gauche pour la phase d'alignement
+            select_sensors(ULTRASONIC_FRONT | ULTRASONIC_LEFT); // Devant et gauche pour la phase d'alignement
         }
         else
         {
@@ -73,7 +103,7 @@ bool init()
         {
             // Arrivé devant la marche
             robot_stop();
-            us_sensor_select =  ULTRASONIC_FRONT; //capteur de devant pour la phase de monter de marche
+            select_sensors(ULTRASONIC_FRONT); //capteur de devant pour la phase de monter de marche
             return true;
         }
 
@@ -117,8 +147,7 @@ bool init()
 
 bool climb()
 {
-    ultrasonic_multi_sensor(us_sensor_select);
-    d_front = ultrasonic_sensors.distance_front;
+    update_distances();
     switch (State.climb)
     {
     case CLIMB: // 0 Monter
@@ -171,7 +200,7 @@ bool climb()
             HAL_Delay(500); // petite sécu pour ne pas rester contre le capteur
             slide_stop();
             State.climb = CLIMB; // Prêt pour la marche suivante
-            us_sensor_select = ULTRASONIC_LEFT | ULTRASONIC_RIGHT; //besoin des capteurs droite et gauche pour se situer sur la marche
+            select_sensors(ULTRASONIC_LEFT | ULTRASONIC_RIGHT); //besoin des capteurs droite et gauche pour se situer sur la marche
             return true;
         }
         else
@@ -184,21 +213,18 @@ bool climb()
 }
 
 int stair(){
-    ultrasonic_multi_sensor(us_sensor_select);
-    d_left = ultrasonic_sensors.distance_left;
-    d_right = ultrasonic_sensors.distance_right;
-    d_front = ultrasonic_sensors.distance_front;
+    update_distances();
 
     switch(State.stair){
         case INIT: //savoir si on est collé au mur de droite ou de gauche
             if (d_left > d_right){
                 movement_direction = SWIPE_LEFT;
-                us_sensor_select =  ULTRASONIC_LEFT; //Capteur de gauche uniquement pour détecter le mur
+                select_sensors(ULTRASONIC_LEFT); //Capteur de gauche uniquement pour détecter le mur
                 State.stair = SWIPE;
             }
             else{
                 movement_direction = SWIPE_RIGHT;
-                us_sensor_select = ULTRASONIC_RIGHT; //Capteur de droite uniquementpour détecter le mur
+                select_sensors(ULTRASONIC_RIGHT); //Capteur de droite uniquementpour détecter le mur
                 State.stair = SWIPE;
             }
         break;
@@ -214,7 +240,7 @@ int stair(){
                     }
                     else{
                         movement_direction = SWIPE_RIGHT;
-                        us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour détecter la marche
+                        select_sensors(ULTRASONIC_FRONT); // Capteur de devant pour détecter la marche
                         State.stair = ADVANCE;
                     }
 
@@ -232,7 +258,7 @@ int stair(){
                     }
                     else{
                         movement_direction = SWIPE_LEFT;
-                        us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour détecter la marche
+                        select_sensors(ULTRASONIC_FRONT); // Capteur de devant pour détecter la marche
                         State.stair = ADVANCE;
                     }
 
@@ -257,10 +283,10 @@ int stair(){
             
             if (number_of_litle_step == 5){ //TODO déterminer le bon nombre de petit pas
                 if (movement_direction == SWIPE_LEFT){
-                    us_sensor_select =  ULTRASONIC_LEFT; // Capteur de gauche si on nettoie vers la gauche
+                    select_sensors(ULTRASONIC_LEFT); // Capteur de gauche si on nettoie vers la gauche
                 }
                 else{
-                    us_sensor_select =  ULTRASONIC_RIGHT; // Capteur de droite si on nettoie vers la droite
+                    select_sensors(ULTRASONIC_RIGHT); // Capteur de droite si on nettoie vers la droite
                 }
                 State.stair = SWIPE;
                 number_of_litle_step = 0;
@@ -281,7 +307,7 @@ int stair(){
             return 2; // TODO, peut être mettre des noms plus pertinents
             }
             number_of_advance = 0;
-            us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour la montée de marche
+            select_sensors(ULTRASONIC_FRONT); // Capteur de devant pour la montée de marche
             State.stair = INIT;
             return 1;
         break;

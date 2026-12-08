@@ -43,6 +43,12 @@ extern float d_bot;
 extern float d_left;
 extern float d_right;
 
+void select_sensors(uint8_t sensors);
+/*
+ * Choisit les capteurs ultrasons mesurés en continu (ULTRASONIC_FRONT | ULTRASONIC_LEFT...)
+ * et attend une mesure fraîche de chacun (bloquant, environ 80 ms par capteur)
+ */
+
 bool climb();
 /*
  * Exécute une étape de la montée de marche
