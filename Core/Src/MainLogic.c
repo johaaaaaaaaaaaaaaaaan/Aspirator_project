@@ -3,8 +3,19 @@
 #include "ServoMotor.h"
 #include "Slide.h"
 #include "LimitSwitch.h"
+#include "UltrasonicSensor.h"
 
-RobotState State = {CRABBING, CLIMB};
+RobotState State = {CRABBING, CLIMB, INIT};
+
+// ========== Variable capteurs de distance ==========
+
+extern float d_front = 0;
+extern float d_bot = 0;
+extern float d_left = 0;
+extern float d_right = 0;
+
+uint8_t us_sensor_select = ULTRASONIC_LEFT; // selection de left car on commence par l'initialisation
+
 
 // ========== Variables internes à l'alignement ==========
 
@@ -23,8 +34,25 @@ static enum
     ROTATION_LEFT
 } last_rotation = ROTATION_RIGHT;
 
-bool init(float d_left, float d_front)
+// ========== Variable interne au nettoyage de marche ==========
+
+// Sens de déplacment du robot sur la marche
+static enum 
 {
+    SWIPE_RIGHT,
+    SWIPE_LEFT
+} movement_direction = SWIPE_RIGHT;
+
+bool stair_detected_flag = false; // drapeau pour savoir quand l'escalier est detecté
+int number_of_litle_step = 0; // compteur pour savoir combien de petit pas on été fait
+int number_of_advance = 0; // compteur pour savoir combien d'avance on été faites avant de détecté l'escalier 
+
+bool init()
+{   
+    
+    ultrasonic_multi_sensor(us_sensor_select);
+    d_left = ultrasonic_sensors.distance_left;
+    d_front = ultrasonic_sensors.distance_front;
     switch (State.init)
     {
     case CRABBING: // 0 Approche du mur par la gauche
@@ -32,6 +60,7 @@ bool init(float d_left, float d_front)
         {
             robot_stop();
             State.init = ALIGN;
+            us_sensor_select =  ULTRASONIC_FRONT | ULTRASONIC_LEFT; // Devant et gauche pour la phase d'alignement
         }
         else
         {
@@ -44,6 +73,7 @@ bool init(float d_left, float d_front)
         {
             // Arrivé devant la marche
             robot_stop();
+            us_sensor_select =  ULTRASONIC_FRONT; //capteur de devant pour la phase de monter de marche
             return true;
         }
 
@@ -85,13 +115,15 @@ bool init(float d_left, float d_front)
     return false;
 }
 
-bool climb(float d)
+bool climb()
 {
+    ultrasonic_multi_sensor(us_sensor_select);
+    d_front = ultrasonic_sensors.distance_front;
     switch (State.climb)
     {
     case CLIMB: // 0 Monter
         // Étend les ciseaux tant qu'on n'est pas en haut de la marche
-        if (d <= 100)
+        if (d_front <= 100)
         {
             scissors_extend();
         }
@@ -139,6 +171,7 @@ bool climb(float d)
             HAL_Delay(500); // petite sécu pour ne pas rester contre le capteur
             slide_stop();
             State.climb = CLIMB; // Prêt pour la marche suivante
+            us_sensor_select = ULTRASONIC_LEFT | ULTRASONIC_RIGHT; //besoin des capteurs droite et gauche pour se situer sur la marche
             return true;
         }
         else
@@ -148,4 +181,110 @@ bool climb(float d)
         break;
     }
     return false;
+}
+
+int stair(){
+    ultrasonic_multi_sensor(us_sensor_select);
+    d_left = ultrasonic_sensors.distance_left;
+    d_right = ultrasonic_sensors.distance_right;
+    d_front = ultrasonic_sensors.distance_front;
+
+    switch(State.stair){
+        case INIT: //savoir si on est collé au mur de droite ou de gauche
+            if (d_left > d_right){
+                movement_direction = SWIPE_LEFT;
+                us_sensor_select =  ULTRASONIC_LEFT; //Capteur de gauche uniquement pour détecter le mur
+                State.stair = SWIPE;
+            }
+            else{
+                movement_direction = SWIPE_RIGHT;
+                us_sensor_select = ULTRASONIC_RIGHT; //Capteur de droite uniquementpour détecter le mur
+                State.stair = SWIPE;
+            }
+        break;
+
+        case SWIPE:
+            // TODO ligne faire tourner l'aspirateur
+            if (movement_direction == SWIPE_LEFT) {
+                if (d_left < 40){//TODO déterminer la distance d'arret
+                    robot_stop();
+                    // TODO ligne arreter l'aspirateur
+                    if (stair_detected_flag){
+                        State.stair = END;
+                    }
+                    else{
+                        movement_direction = SWIPE_RIGHT;
+                        us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour détecter la marche
+                        State.stair = ADVANCE;
+                    }
+
+                }
+                else{
+                    robot_left();
+                }
+            }
+            else{
+                if (d_right < 40){//TODO déterminer la distance d'arret
+                    robot_stop();
+                    // TODO ligne arreter l'aspirateur
+                    if (stair_detected_flag){
+                        State.stair = END;
+                    }
+                    else{
+                        movement_direction = SWIPE_LEFT;
+                        us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour détecter la marche
+                        State.stair = ADVANCE;
+                    }
+
+
+                }
+                else{
+                    robot_right();
+                }
+            }
+
+        break;
+
+        case ADVANCE:
+            robot_forward();
+            HAL_Delay(10); // TODO déterminer le pas de temps d'avance
+            robot_stop();
+            if (d_front < 40){//TODO déterminer la distance d'arret 
+                // si on arrive en face de la marche il reste quand même une bande d'escalier non néttoyé, on la nettoie donc et après on a finis pour cette marche
+                stair_detected_flag = true; //Raise un flag pour dire que la marche a été détecté
+                number_of_litle_step = 5; // Pour ne pas avoir la 
+            }
+            
+            if (number_of_litle_step == 5){ //TODO déterminer le bon nombre de petit pas
+                if (movement_direction == SWIPE_LEFT){
+                    us_sensor_select =  ULTRASONIC_LEFT; // Capteur de gauche si on nettoie vers la gauche
+                }
+                else{
+                    us_sensor_select =  ULTRASONIC_RIGHT; // Capteur de droite si on nettoie vers la droite
+                }
+                State.stair = SWIPE;
+                number_of_litle_step = 0;
+                number_of_advance += 1;
+            }
+            else{
+                number_of_litle_step += 1;
+            }
+        break;
+        
+        case END:
+            stair_detected_flag = false;
+            if (number_of_advance > 7){ //TODO déterminer le bon nombre of advance
+            // Si on a trop fait la partie d'avance cela veut dire qu'on est sur un palier
+            number_of_advance = 0;
+            State.stair = INIT;
+            //TODO choisir quels capteurs sélectionnés
+            return 2; // TODO, peut être mettre des noms plus pertinents
+            }
+            number_of_advance = 0;
+            us_sensor_select =  ULTRASONIC_FRONT; // Capteur de devant pour la montée de marche
+            State.stair = INIT;
+            return 1;
+        break;
+    }
+    return 0;
 }

@@ -19,24 +19,46 @@ typedef enum {
 	SLIDE_B
 } ClimbStep;
 
+// Étapes du nétoyage de marche
+typedef enum {
+	INIT,
+	SWIPE,
+	ADVANCE,
+	END
+} StairStep;
+
 typedef struct {
 	InitStep init;
 	ClimbStep climb;
+	StairStep stair;
+
 } RobotState;
 
 // Contient l'état courant du robot
 extern RobotState State;
 
-bool climb(float d);
+//Valeurs de distances des capteurs
+extern float d_front;
+extern float d_bot;
+extern float d_left;
+extern float d_right;
+
+bool climb();
 /*
  * Exécute une étape de la montée de marche
  * Renvoie true quand la marche est montée
  */
 
-bool init(float d_left, float d_front);
+bool init();
 /*
  * Exécute une étape de l'alignement avec le mur
  * Renvoie true quand le robot est arrivé devant la marche
  */
 
+ int stair();
+/*
+ * TODO
+ */
 #endif /* INC_MAINLOGIC_H_ */
+
+

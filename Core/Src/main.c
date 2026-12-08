@@ -242,15 +242,6 @@ int main(void)
   // ==============================================
   //            Programme principal
   // ==============================================
-
-
-  // Variables pour la montée de marche
-  // Version de test
-  // TODO faire un truc plus clair et généraliste
-  float d_back; // distance capteur devant
-  float d_left; // distance capteur gauche
-  float d_front; // distance capteur avant
-  float prev_d_left[5] = {0,0,0,0,0}; // précédent distance capteur gauche
   enum {
 	MODE_INIT,
 	MODE_CLIMB,
@@ -269,16 +260,6 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-	  // Mesure avec les ultrasons
-	  // ultrasonic_sensor_mesure_all(); // TODO bloque, bug à voir
-	  // On remplace par :
-
-	  // Fait une mesure (1 ultrason chacun son tour)
-	  HAL_Delay(10);
-
-	  // actualisation d (à modifier plus tard pour un truc plus propre)
-	  d_back = ultrasonic_sensors.distance_front;
-    d_left = ultrasonic_sensors.distance_left;
 
 
 
@@ -291,16 +272,32 @@ int main(void)
 	  */
     switch(mode){
       case MODE_INIT:
-      if (init(d_left,d_back)){
+      if (init()){
         mode = MODE_CLIMB;
       }
       break;
 
       case MODE_CLIMB:
-      if (climb(d_back)){
+      if (climb()){
         mode = MODE_STAIR;
       }
       break;
+
+      case MODE_STAIR:
+      switch (stair()){
+        case 0 :
+        break;
+        case 1:
+          mode = MODE_CLIMB;
+        break;
+        case 2:
+        mode = MODE_FLAT;
+        break;
+      }
+
+
+
+     break;
 
 
 
