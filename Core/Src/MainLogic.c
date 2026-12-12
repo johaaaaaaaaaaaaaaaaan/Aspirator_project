@@ -5,7 +5,7 @@
 #include "LimitSwitch.h"
 #include "UltrasonicSensor.h"
 
-RobotState State = {CRABBING, CLIMB, INIT};
+RobotState State = {CRABBING, CLIMB, INIT, CHOOSE_SIDE};
 
 // ========== Variable capteurs de distance ==========
 
@@ -77,7 +77,16 @@ static enum
 
 bool stair_detected_flag = false; // drapeau pour savoir quand l'escalier est detecté
 int number_of_litle_step = 0; // compteur pour savoir combien de petit pas on été fait
-int number_of_advance = 0; // compteur pour savoir combien d'avance on été faites avant de détecté l'escalier 
+int number_of_advance = 0; // compteur pour savoir combien d'avance on été faites avant de détecté l'escalier
+
+// ========== Variable interne à la gestion de palier ==========
+
+// Mur dont le robot s'écarte sur le palier, choisi une seule fois dans CHOOSE_SIDE
+static enum
+{
+    WALL_LEFT,
+    WALL_RIGHT
+} flat_wall_side = WALL_LEFT;
 
 bool init()
 {   
@@ -104,6 +113,7 @@ bool init()
             // Arrivé devant la marche
             robot_stop();
             select_sensors(ULTRASONIC_FRONT); //capteur de devant pour la phase de monter de marche
+            State.init = CRABBING;
             return true;
         }
 
@@ -303,14 +313,65 @@ int stair(){
             // Si on a trop fait la partie d'avance cela veut dire qu'on est sur un palier
             number_of_advance = 0;
             State.stair = INIT;
-            //TODO choisir quels capteurs sélectionnés
-            return 2; // TODO, peut être mettre des noms plus pertinents
+            select_sensors(ULTRASONIC_LEFT | ULTRASONIC_RIGHT);
+            return FLAT_END; // TODO, peut être mettre des noms plus pertinents
             }
             number_of_advance = 0;
             select_sensors(ULTRASONIC_FRONT); // Capteur de devant pour la montée de marche
             State.stair = INIT;
-            return 1;
+            return CLIMB_END;
         break;
     }
-    return 0;
+    return NOTHING_END;
+}
+
+bool flat(){
+    update_distances();
+
+    switch (State.flat)
+    {
+    case CHOOSE_SIDE: // savoir si on est collé au mur de gauche ou de droite
+        if (d_left < d_right){
+            flat_wall_side = WALL_LEFT;
+        }
+        else{
+            flat_wall_side = WALL_RIGHT;
+        }
+        State.flat = MOVE_AWAY;
+    break;
+
+    case MOVE_AWAY: // s'écarter du mur choisi dans CHOOSE_SIDE
+        if (flat_wall_side == WALL_LEFT){
+            if (d_left > 60){
+                robot_stop();
+                State.flat = PREPARE;
+            }
+            else{
+                robot_right();
+            }
+        }
+        else{
+            if (d_right > 60){
+                robot_stop();
+                State.flat = PREPARE;
+            }
+            else{
+                robot_left();
+        }
+        }
+    break;
+
+    case PREPARE:
+        robot_backward();
+        HAL_Delay(1000);//TODO trouver le bon temps
+        robot_stop();
+        robot_spin_cw();
+        HAL_Delay(1000);//TODO trouver le bon temps
+        robot_stop();
+        State.flat = CHOOSE_SIDE; // Prêt pour le palier suivant
+        select_sensors(ULTRASONIC_LEFT);
+        return true;
+    break;
+    }
+    return false;
 }

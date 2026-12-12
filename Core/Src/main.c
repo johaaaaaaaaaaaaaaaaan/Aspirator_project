@@ -288,25 +288,23 @@ int main(void)
 
       case MODE_STAIR:
       switch (stair()){
-        case 0 :
+        case NOTHING_END:
         break;
-        case 1:
+        case CLIMB_END:
           mode = MODE_CLIMB;
         break;
-        case 2:
+        case FLAT_END:
         mode = MODE_FLAT;
         break;
       }
+      break;
 
-
-
+      case MODE_FLAT:
+        if (flat()){
+          mode = MODE_INIT;
+        }
      break;
-
-
-
     }
-
-
   }
   /* USER CODE END 3 */
 }

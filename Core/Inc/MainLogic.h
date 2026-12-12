@@ -27,10 +27,25 @@ typedef enum {
 	END
 } StairStep;
 
+enum {
+	FLAT_END,
+	CLIMB_END,
+	NOTHING_END
+};
+
+//Étapes de gestion de palier 
+typedef enum {
+	CHOOSE_SIDE,
+	MOVE_AWAY,
+	PREPARE
+}FlatStep;
+
+
 typedef struct {
 	InitStep init;
 	ClimbStep climb;
 	StairStep stair;
+	FlatStep flat;
 
 } RobotState;
 
@@ -61,7 +76,11 @@ bool init();
  * Renvoie true quand le robot est arrivé devant la marche
  */
 
- int stair();
+int stair();
+/*
+ * TODO
+ */
+bool flat();
 /*
  * TODO
  */
