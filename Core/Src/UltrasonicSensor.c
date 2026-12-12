@@ -21,20 +21,6 @@ void ultrasonic_sensor_init(){
 	// __next_mesure();
 }
 
-void ultrasonic_sensor_mesure_all(){
-	while (mesure_step != ULTRASONIC_MESURE_ENDED){
-		// Attendre la fin des autres mesures
-	}
-	current_mesure = ULTRASONIC_INDEX_RIGHT; // On met le compteur au max
-	// On fait la mesure (donc pour le premier capteur car le compteur est au max)
-	ultrasonic_sensor_next_mesure();
-
-	// On attend d'avoir fait tous les capteurs
-	while (current_mesure != ULTRASONIC_INDEX_RIGHT){
-		ultrasonic_sensor_next_mesure();
-	}
-}
-
 
 void ultrasonic_multi_sensor(uint8_t sensors){
 

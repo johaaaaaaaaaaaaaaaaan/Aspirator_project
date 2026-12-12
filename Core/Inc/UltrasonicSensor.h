@@ -51,11 +51,6 @@ void ultrasonic_sensor_init();
  * Initialise les ultrasons
  */
 
-void ultrasonic_sensor_mesure_all();
-/*
- * Effectue toutes les mesures des 4 capteurs
- */
-
 void ultrasonic_multi_sensor(uint8_t sensors);
 /*
  * Effectue à chaque exécution la mesure du capteur suivant
